@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medidor de marmoleo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE herramienta de trabajo para frigorífico: precisa y sobria
+   IDEA el sello de clasificación que se estampa en tinta violeta sobre la media res
+   PICTURE la foto del bife con cada veta marcada, y el sello con la categoría al lado
+   COLOUR blanco, rojo carne en la banda, violeta tinta de sello, cian para la grasa
+   TYPE Archivo condensada 800 para títulos y sello, Archivo para texto
+   LAYOUT foto 60 % a la izquierda, sello y controles a la derecha; en celular: título, foto, sello, controles */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#130b0c);--ink:light-dark(#1b1012,#f4ecea);--mute:light-dark(#6b5a5c,#b9a6a8);--line:light-dark(#e6dcda,#3a2628);--panel:light-dark(#faf6f5,#1d1214);--red:light-dark(#8e1626,#6d0f1c);--sello:light-dark(#5a2d82,#c9a6f0);--cy:light-dark(#0088b0,#29c8f0)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,44px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--red);color:#fff;padding-block:clamp(18px,2.6vw,30px)}
+h1,h2,.sello b{font-stretch:75%;font-weight:800;letter-spacing:-.02em;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,46px);margin:0}
+header p{margin:.35em 0 0;max-width:64ch;color:#f6dfe2}
+h2{font-size:clamp(24px,3vw,32px);margin:0 0 .6em}
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.stage{position:relative;background:#1a1112;border-radius:10px;min-height:280px;display:grid;place-items:center;overflow:hidden}
+.stage img{display:block;width:100%;height:auto}
+.stage .msg{position:absolute;inset:auto 12px 12px 12px;background:rgba(0,0,0,.72);color:#fff;padding:10px 14px;border-radius:8px;font-size:15px}
+.stage.cargando img{opacity:.45;transition:opacity .2s}
+.note{font-size:13px;color:var(--mute);margin:.5em 0 0}
+.leyenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:8px}
+.leyenda i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.side{display:grid;gap:18px}
+.sello{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.sello .ov{width:clamp(130px,16vw,170px);aspect-ratio:1.25;border:5px solid var(--sello);border-radius:50%;display:grid;place-items:center;color:var(--sello);transform:rotate(-6deg);outline:2px solid var(--sello);outline-offset:5px}
+.sello b{font-size:clamp(56px,7vw,78px);white-space:nowrap}
+.sello p{margin:0}
+.sello .bms{font-size:20px;font-weight:700}
+.sello .sub{color:var(--mute);font-size:15px}
+.escala{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
+.escala span{height:30px;border-radius:3px;display:grid;place-items:center;font-size:13px;font-variant-numeric:tabular-nums;color:#fff}
+.escala span.on{outline:3px solid var(--ink);outline-offset:1px;font-weight:800}
+.grupos{display:grid;grid-template-columns:1fr 1fr 2fr 3fr 5fr;gap:3px;margin-top:4px;font-size:13px;color:var(--mute);text-align:center}
+.grupos span{border-top:2px solid var(--line);padding-top:2px}
+.panel{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:16px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:600 15px/1 Archivo,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;position:relative}
+button:hover,.btn:hover{border-color:var(--ink)}
+.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+:focus-visible,.btn:focus-within{outline:3px solid var(--cy);outline-offset:2px}
+.campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+label.f{display:grid;gap:4px;font-size:14px;font-weight:600}
+select,input[type=number],input[type=text]{font:16px Archivo,system-ui,sans-serif;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+label.c{display:flex;gap:8px;align-items:center;font-size:15px;min-height:36px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
+input[type=range]{width:100%;accent-color:var(--cy);height:36px}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:0}
+dt{font-size:13px;color:var(--mute)}
+dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.pasos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:18px}
+.pasos figure{margin:0}
+.pasos img{width:100%;border-radius:6px;display:block;background:#111}
+.pasos figcaption b{display:block;margin-top:6px}
+.pasos figcaption span{font-size:14px;color:var(--mute)}
+.alt{background:var(--panel)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+footer.band{background:var(--red);color:#f6dfe2;font-size:14px;padding-block:18px}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.campos,dl{grid-template-columns:minmax(0,1fr)}.sello{grid-template-columns:minmax(0,1fr);justify-items:start}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Medidor de marmoleo</h1>
+  <p>Foto de un bife de chorizo u ojo de bife: el sistema aísla el músculo, descarta la grasa entre músculos, mide cada veta y estima la categoría.</p>
+</div></header>
+
+<main class="band"><div class="wrap main">
+  <section aria-label="Foto analizada">
+    <div class="stage" id="stage"><img id="res" alt="Bife con la grasa intramuscular marcada"><p class="msg" id="msg" hidden></p></div>
+    <div class="leyenda">
+      <span><i style="background:#00c8ff"></i>Marmoleo (se cuenta)</span>
+      <span><i style="background:#ff8c00"></i>Grasa entre músculos (descartada)</span>
+      <span><i style="background:#ffd23f"></i>Músculo analizado</span>
+      <span><i style="background:#ff00ff"></i>Brillos excluidos</span>
+    </div>
+    <p class="note" id="origen">Imagen de ejemplo generada por el programa, no es una foto real.</p>
+  </section>
+
+  <aside class="side" aria-label="Categoría">
+    <div class="sello">
+      <div class="ov"><b id="cat">–</b></div>
+      <div>
+        <p class="bms" id="bms">BMS –</p>
+        <p class="sub" id="sub">Analizando…</p>
+      </div>
+    </div>
+    <div>
+      <div class="escala" id="escala" aria-label="Escala BMS 1 a 12"></div>
+      <div class="grupos"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+      <p class="note">Arriba: BMS 1–12. Abajo: número de calidad. Los límites de % por BMS son provisorios hasta calibrar.</p>
+    </div>
+
+    <div class="panel">
+      <div class="btns">
+        <label class="btn pri"><input type="file" id="cam" accept="image/*" capture="environment">Sacar foto</label>
+        <label class="btn"><input type="file" id="file" accept="image/*">Subir imagen</label>
+        <button id="ej" type="button">Ejemplo</button>
+      </div>
+      <div class="campos">
+        <label class="f">Corte
+          <select id="corte"><option value="bife_chorizo">Bife de chorizo</option><option value="ojo_bife">Ojo de bife</option></select>
+        </label>
+        <label class="f">Rendimiento (letra)
+          <select id="letra"><option value="">Sin dato</option><option>A</option><option>B</option><option>C</option></select>
+        </label>
+        <label class="f">Largo del músculo (cm)
+          <input type="number" id="largo" min="1" max="60" step="0.5" inputmode="decimal" placeholder="Sin medir">
+        </label>
+        <label class="f">Ancho máx. de veta (mm)
+          <input type="number" id="anchomax" min="0.5" max="30" step="0.5" value="4" inputmode="decimal">
+        </label>
+      </div>
+      <details>
+        <summary>Ajustes avanzados</summary>
+        <label class="c"><input type="checkbox" id="principal" checked>Solo el músculo principal</label>
+        <label class="c"><input type="checkbox" id="brillos" checked>Excluir brillos</label>
+        <label class="c"><input type="checkbox" id="balance">Balance de blancos</label>
+        <label class="c"><input type="checkbox" id="auto" checked>Umbral automático (Otsu)</label>
+        <label class="f">Umbral manual: <output id="uv">30</output>
+          <input type="range" id="umbral" min="-60" max="100" step="1" value="30" disabled>
+        </label>
+      </details>
+    </div>
+
+    <details class="panel" id="det">
+      <summary>Detalle de la medición</summary>
+      <dl id="dl"></dl>
+    </details>
+  </aside>
+</div></main>
+
+<section class="band alt" aria-label="Muestras">
+  <div class="wrap">
+    <h2>Muestras guardadas</h2>
+    <div class="btns">
+      <input type="text" id="nombre" placeholder="Nombre de la muestra" style="flex:1 1 220px">
+      <button class="pri" id="guardar" type="button">Guardar muestra</button>
+      <button id="csv" type="button">Descargar CSV</button>
+      <button id="borrar" type="button">Borrar todo</button>
+    </div>
+    <p class="note" id="vacio">Todavía no guardaste muestras. Quedan en este navegador hasta que las borres.</p>
+    <div class="scroll"><table id="tabla" hidden>
+      <thead><tr><th>Muestra</th><th>Corte</th><th>Categoría</th><th class="n">BMS</th><th class="n">Marmoleo %</th><th class="n">Vetas</th><th class="n">Ancho medio mm</th><th></th></tr></thead>
+      <tbody id="filas"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band" aria-label="Paso a paso">
+  <div class="wrap">
+    <h2>Paso a paso del procesamiento</h2>
+    <div class="pasos" id="pasos"></div>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">Las fotos se procesan en el servidor y no se guardan. Estimación orientativa: la calidad japonesa completa también considera color de la carne, firmeza y color de la grasa.</div></footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const BMS_COLORES = ['#7a1424','#86202c','#923034','#9d413d','#a85347','#b26652','#bb7a5f','#c48e6e','#cca27f','#d3b692','#dac9a7','#e0dbbf'];
+let blob = null, nombreFoto = 'ejemplo', ultimo = null, pedido = 0, espera = null;
+let muestras = [];
+try { muestras = JSON.parse(localStorage.getItem('marmoleo.muestras') || '[]'); if (!Array.isArray(muestras)) muestras = []; } catch (e) { muestras = []; }
+
+const coma = (v, d = 1) => Number(v).toLocaleString('es-AR', {minimumFractionDigits: d, maximumFractionDigits: d});
+
+function parametros() {
+  const p = new URLSearchParams();
+  p.set('corte', $('#corte').value);
+  if ($('#letra').value) p.set('letra', $('#letra').value);
+  if (+$('#largo').value > 0) p.set('largo_cm', $('#largo').value);
+  p.set('ancho_max_mm', $('#anchomax').value || '4');
+  p.set('principal', $('#principal').checked ? '1' : '0');
+  p.set('brillos', $('#brillos').checked ? '1' : '0');
+  p.set('balance', $('#balance').checked ? '1' : '0');
+  if (!$('#auto').checked) p.set('umbral', $('#umbral').value);
+  return p;
+}
+
+async function analizar() {
+  const id = ++pedido;
+  $('#stage').classList.add('cargando');
+  aviso('Analizando…');
+  try {
+    const p = parametros();
+    let resp;
+    if (blob) resp = await fetch('/api/analizar?' + p, {method: 'POST', body: blob, headers: {'Content-Type': 'image/jpeg'}});
+    else { p.set('ejemplo', '1'); resp = await fetch('/api/analizar?' + p); }
+    const d = await resp.json();
+    if (id !== pedido) return;
+    mostrar(d);
+  } catch (e) {
+    if (id !== pedido) return;
+    aviso('No se pudo conectar con el servidor. Revisá la conexión y probá de nuevo.');
+  } finally {
+    if (id === pedido) $('#stage').classList.remove('cargando');
+  }
+}
+const reanalizar = () => { clearTimeout(espera); espera = setTimeout(analizar, 350); };
+
+function aviso(t) { const m = $('#msg'); m.textContent = t || ''; m.hidden = !t; }
+
+function mostrar(d) {
+  pasos(d.pasos || []);
+  if (!d.ok) {
+    ultimo = null;
+    aviso(d.mensaje || 'No se pudo analizar la foto.');
+    $('#cat').textContent = '–'; $('#bms').textContent = 'BMS –'; $('#sub').textContent = 'Sin resultado';
+    escala(0); $('#dl').replaceChildren();
+    return;
+  }
+  ultimo = d;
+  aviso('');
+  $('#res').src = d.resultado;
+  $('#cat').textContent = d.categoria;
+  $('#bms').textContent = `BMS ${d.bms} · calidad ${d.calidad}`;
+  $('#sub').textContent = d.letra
+    ? `Marmoleo intramuscular ${coma(d.pct)} %.`
+    : `Marmoleo intramuscular ${coma(d.pct)} %. Elegí la letra de rendimiento (A, B o C) si la conocés.`;
+  escala(d.bms);
+  const filas = [
+    ['Marmoleo intramuscular', coma(d.pct) + ' %'],
+    ['Grasa total antes del filtro', coma(d.pct_bruto) + ' %'],
+    ['Vetas', String(d.n_vetas)],
+    ['Ancho medio de veta', coma(d.ancho_medio_mm) + ' mm'],
+    ['Veta más ancha (intramuscular)', coma(d.ancho_max_veta_mm) + ' mm'],
+    ['Tamaño de vetas', d.textura],
+    ['Distribución', d.distribucion],
+    ['Área del músculo', coma(d.area_cm2, 0) + ' cm²'],
+    ['Escala', `${coma(d.mm_por_px, 2)} mm/px (${d.escala_estimada ? 'estimada' : 'medida'})`],
+    ['Umbral grasa/carne', `${coma(d.umbral, 0)} (auto ${coma(d.umbral_auto, 0)})`],
+  ];
+  $('#dl').replaceChildren(...filas.flatMap(([k, v]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; return [dt, dd]; }));
+}
+
+function escala(bms) {
+  $('#escala').replaceChildren(...BMS_COLORES.map((c, i) => {
+    const s = document.createElement('span');
+    s.textContent = i + 1; s.style.background = c;
+    if (i >= 8) s.style.color = '#2a1a10';
+    if (i + 1 === bms) s.className = 'on';
+    return s;
+  }));
+}
+
+function pasos(lista) {
+  $('#pasos').replaceChildren(...lista.map(p => {
+    const f = document.createElement('figure'), im = document.createElement('img'), c = document.createElement('figcaption');
+    const b = document.createElement('b'), s = document.createElement('span');
+    im.src = p.img; im.alt = p.titulo; im.loading = 'lazy';
+    b.textContent = p.titulo; s.textContent = p.texto;
+    c.append(b, s); f.append(im, c); return f;
+  }));
+}
+
+async function cargarArchivo(file) {
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { aviso('El archivo no es una imagen.'); return; }
+  try {
+    let fuente;
+    try { fuente = await createImageBitmap(file, {imageOrientation: 'from-image'}); }
+    catch (e) { fuente = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = URL.createObjectURL(file); }); }
+    const w = fuente.width, h = fuente.height, k = Math.min(1, 1000 / Math.max(w, h));
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+    cv.getContext('2d').drawImage(fuente, 0, 0, cv.width, cv.height);
+    blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.92));
+    nombreFoto = file.name.replace(/\.[^.]+$/, '') || 'foto';
+    $('#nombre').value = nombreFoto;
+    $('#origen').textContent = `Foto: ${file.name}`;
+    analizar();
+  } catch (e) {
+    aviso('No se pudo abrir la imagen. Si es HEIC, exportala como JPG.');
+  }
+}
+
+function guardarLista() { try { localStorage.setItem('marmoleo.muestras', JSON.stringify(muestras)); } catch (e) {} }
+
+function tabla() {
+  $('#vacio').hidden = muestras.length > 0;
+  $('#tabla').hidden = !muestras.length;
+  $('#filas').replaceChildren(...muestras.map((m, i) => {
+    const tr = document.createElement('tr');
+    [[m.nombre], [m.corte], [m.categoria], [m.bms, 'n'], [coma(m.pct), 'n'], [m.vetas, 'n'], [coma(m.ancho), 'n']].forEach(([v, cl]) => {
+      const td = document.createElement('td'); td.textContent = v; if (cl) td.className = cl; tr.append(td);
+    });
+    const td = document.createElement('td'), b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Borrar'; b.onclick = () => { muestras.splice(i, 1); guardarLista(); tabla(); };
+    td.append(b); tr.append(td); return tr;
+  }));
+}
+
+$('#guardar').onclick = () => {
+  if (!ultimo) { aviso('No hay un resultado para guardar.'); return; }
+  muestras.unshift({
+    nombre: ($('#nombre').value.trim() || nombreFoto).slice(0, 80),
+    corte: $('#corte').selectedOptions[0].textContent,
+    categoria: ultimo.categoria, bms: ultimo.bms, pct: ultimo.pct, vetas: ultimo.n_vetas, ancho: ultimo.ancho_medio_mm,
+    fecha: new Date().toLocaleString('es-AR'),
+  });
+  guardarLista(); tabla();
+};
+$('#csv').onclick = () => {
+  if (!muestras.length) return;
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const lineas = [['Muestra', 'Fecha', 'Corte', 'Categoría', 'BMS', 'Marmoleo %', 'Vetas', 'Ancho medio mm'].join(';'),
+    ...muestras.map(m => [m.nombre, m.fecha, m.corte, m.categoria, m.bms, coma(m.pct, 2), m.vetas, coma(m.ancho, 2)].map(q).join(';'))];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + lineas.join('\n')], {type: 'text/csv'}));
+  a.download = 'muestras_marmoleo.csv'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('#borrar').onclick = () => { if (muestras.length && window.confirm('¿Borrar todas las muestras guardadas?')) { muestras = []; guardarLista(); tabla(); } };
+
+$('#cam').onchange = e => cargarArchivo(e.target.files[0]);
+$('#file').onchange = e => cargarArchivo(e.target.files[0]);
+$('#ej').onclick = () => { blob = null; nombreFoto = 'ejemplo'; $('#nombre').value = ''; $('#origen').textContent = 'Imagen de ejemplo generada por el programa, no es una foto real.'; analizar(); };
+['#corte', '#letra', '#principal', '#brillos', '#balance'].forEach(s => $(s).addEventListener('change', reanalizar));
+['#largo', '#anchomax'].forEach(s => $(s).addEventListener('input', reanalizar));
+$('#auto').addEventListener('change', () => { $('#umbral').disabled = $('#auto').checked; reanalizar(); });
+$('#umbral').addEventListener('input', () => { $('#uv').textContent = $('#umbral').value; reanalizar(); });
+$('#stage').addEventListener('dragover', e => e.preventDefault());
+$('#stage').addEventListener('drop', e => { e.preventDefault(); cargarArchivo(e.dataTransfer.files[0]); });
+
+escala(0);
+tabla();
+analizar();
+}
+</script>
+</body>
+</html>

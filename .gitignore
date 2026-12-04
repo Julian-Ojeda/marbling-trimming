@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.vercel/
+*_resultado.png
+resultados.csv
+fotos/

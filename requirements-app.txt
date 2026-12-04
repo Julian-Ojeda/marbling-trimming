@@ -1,0 +1,6 @@
+# Para la app local de Streamlit (no se usa en Vercel)
+opencv-python
+numpy
+pillow
+streamlit
+matplotlib

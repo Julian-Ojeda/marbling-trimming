@@ -1,0 +1,10 @@
+{
+  "outputDirectory": "public",
+  "functions": {
+    "api/analizar.py": {
+      "maxDuration": 30,
+      "memory": 1024,
+      "includeFiles": "marmoleo.py"
+    }
+  }
+}
