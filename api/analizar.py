@@ -60,6 +60,7 @@ def opciones(params) -> mm.Opciones:
         balance_blancos=_si(params, "balance", False),
         excluir_brillos=_si(params, "brillos", True),
         umbral=_num(params, "umbral", None, -100, 120),
+        sensibilidad=_num(params, "sensibilidad", 0.0, -30, 30),
     )
 
 

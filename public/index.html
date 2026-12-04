@@ -132,6 +132,10 @@ footer.band{background:var(--red);color:#f6dfe2;font-size:14px;padding-block:18p
           <input type="number" id="anchomax" min="0.5" max="30" step="0.5" value="4" inputmode="decimal">
         </label>
       </div>
+      <label class="f" style="margin-top:12px">Sensibilidad: <output id="sv">0</output>
+        <input type="range" id="sens" min="-20" max="20" step="1" value="0">
+      </label>
+      <p class="note" style="margin-top:0">Más a la derecha cuenta más grasa. Usalo si las vetas finas no se marcan en cian.</p>
       <details>
         <summary>Ajustes avanzados</summary>
         <label class="c"><input type="checkbox" id="principal" checked>Solo el músculo principal</label>
@@ -197,6 +201,7 @@ function parametros() {
   p.set('brillos', $('#brillos').checked ? '1' : '0');
   p.set('balance', $('#balance').checked ? '1' : '0');
   if (!$('#auto').checked) p.set('umbral', $('#umbral').value);
+  p.set('sensibilidad', $('#sens').value);
   return p;
 }
 
@@ -342,6 +347,7 @@ $('#ej').onclick = () => { blob = null; nombreFoto = 'ejemplo'; $('#nombre').val
 ['#largo', '#anchomax'].forEach(s => $(s).addEventListener('input', reanalizar));
 $('#auto').addEventListener('change', () => { $('#umbral').disabled = $('#auto').checked; reanalizar(); });
 $('#umbral').addEventListener('input', () => { $('#uv').textContent = $('#umbral').value; reanalizar(); });
+$('#sens').addEventListener('input', () => { const v = +$('#sens').value; $('#sv').textContent = (v > 0 ? '+' : '') + v; reanalizar(); });
 $('#stage').addEventListener('dragover', e => e.preventDefault());
 $('#stage').addEventListener('drop', e => { e.preventDefault(); cargarArchivo(e.dataTransfer.files[0]); });
 

@@ -77,6 +77,7 @@ class Opciones:
     suavizar: bool = True
     excluir_brillos: bool = True
     umbral: float | None = None          # None = automático (Otsu)
+    sensibilidad: float = 0.0            # baja el umbral automático: + = cuenta más grasa
     recorte: tuple = (0.0, 1.0, 0.0, 1.0)  # zona a analizar: x0, x1, y0, y1 (fracción 0-1)
 
 
@@ -172,16 +173,19 @@ def rellenar_agujeros(mask: np.ndarray) -> np.ndarray:
 
 def segmentar_musculo(L, a, b, zona):
     """1) píxeles 'carne': rojos (a* > 12) y más rojos que amarillos (descarta madera);
-    2) cierre morfológico para unir; 3) componente más grande; 4) rellenar agujeros
-    para que las vetas queden dentro; 5) erosionar el borde, donde la carne se mezcla
-    con la grasa de cobertura."""
+    2) cierre morfológico grande (~2 % de la foto): tapa los canales de grasa que salen
+       al borde, si no las vetas que llegan a la grasa de cobertura quedarían afuera;
+    3) componente más grande; 4) rellenar agujeros para que las vetas queden dentro;
+    5) erosionar el borde, donde la carne se mezcla con la grasa de cobertura."""
     carne = (a > 12) & (a > 0.8 * b) & (L > 10) & zona
-    k5 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
-    carne_c = cv2.morphologyEx(carne.astype(np.uint8), cv2.MORPH_CLOSE, k5) > 0
-    comp, area = mayor_componente(carne_c)
+    k = 2 * round(0.01 * max(L.shape)) + 1
+    cierre = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
+    carne_c = cv2.morphologyEx(carne.astype(np.uint8), cv2.MORPH_CLOSE, cierre) > 0
+    comp, area = mayor_componente(carne_c & zona)
     if area < 0.03 * zona.sum():
         return carne, None
     musculo = rellenar_agujeros(comp)
+    k5 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
     musculo = cv2.erode(musculo.astype(np.uint8), k5) > 0
     return carne, musculo
 
@@ -214,8 +218,9 @@ def indice_grasa(L, a):
 
 def umbral_otsu(valores: np.ndarray) -> float:
     """Otsu: busca el corte que mejor separa el histograma en dos grupos.
-    Si casi no hay grasa, Otsu partiría la carne en dos; en ese caso se usa
-    un corte fijo por encima de la mediana (que es carne)."""
+    Si casi no hay grasa, Otsu partiría la carne en dos; en ese caso se usa un corte
+    fijo por encima de la carne. Como referencia de 'carne' se usa el percentil 20
+    (no la mediana), que sigue siendo carne aunque la grasa pase del 50 % (A5)."""
     v = np.clip(valores.astype(np.float64), -160, 130)
     hist, bordes = np.histogram(v, bins=290, range=(-160, 130))
     centros = (bordes[:-1] + bordes[1:]) / 2
@@ -228,10 +233,10 @@ def umbral_otsu(valores: np.ndarray) -> float:
     varianza = w0 * w1 * (m0 - m1) ** 2
     i = int(np.argmax(varianza[:-1]))
     t = float(bordes[i + 1])
-    mediana = float(np.median(v))
+    carne = float(np.percentile(v, 20))
     if m1[i] - m0[i] < 30:
-        t = mediana + 30
-    return max(t, mediana + 15)
+        t = carne + 36
+    return max(t, carne + 21)
 
 
 # --------------------------------------------------------------------------- 8. ancho de vetas
@@ -249,6 +254,41 @@ def vetas(grasa: np.ndarray):
     ancho_px = np.maximum(2 * radio - 1, 1)
     ancho_px[0] = 0
     return etq, stats[:, cv2.CC_STAT_AREA].astype(np.int64), ancho_px
+
+
+# --------------------------------------------------------------------------- 9. filtro intramuscular
+
+def disco(diametro_px: float):
+    d = max(3, int(round(diametro_px)) | 1)
+    return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (d, d))
+
+
+def grasa_intermuscular(grasa: np.ndarray, musculo: np.ndarray, ancho_max_px: float) -> np.ndarray:
+    """Marca la grasa que NO es marmoleo, píxel a píxel (no veta entera):
+    - Apertura morfológica con un círculo del ancho máximo: quedan solo las partes de la
+      grasa donde entra ese círculo (las partes anchas). Las vetas finas desaparecen,
+      aunque estén pegadas a una franja ancha.
+    - Una parte ancha es grasa intermuscular si es alargada (largo >= 5 anchos) o si
+      toca el borde del músculo. Si es ancha pero compacta, es un grumo de marmoleo
+      grueso y se cuenta.
+    - Para lo que entra desde el borde alcanza con 0,6 del ancho máximo."""
+    g = grasa.astype(np.uint8)
+    borde = musculo & ~(cv2.erode(musculo.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0)
+    excluir = np.zeros(grasa.shape, bool)
+    for diametro, solo_borde in ((ancho_max_px, False), (0.6 * ancho_max_px, True)):
+        ancha = cv2.morphologyEx(g, cv2.MORPH_OPEN, disco(diametro))
+        n, etq, stats, _ = cv2.connectedComponentsWithStats(ancha, connectivity=8)
+        if n <= 1:
+            continue
+        toca = np.zeros(n, bool)
+        toca[np.unique(etq[borde & (ancha > 0)])] = True
+        largo = np.maximum(stats[:, cv2.CC_STAT_WIDTH], stats[:, cv2.CC_STAT_HEIGHT])
+        es_inter = toca if solo_borde else (toca | (largo >= 5 * diametro))
+        es_inter[0] = False
+        excluir |= es_inter[etq]
+    # recuperar el borde difuso de las franjas descartadas
+    excluir = (cv2.dilate(excluir.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0) & grasa
+    return excluir
 
 
 # --------------------------------------------------------------------------- 10. categoría
@@ -376,7 +416,7 @@ def procesar(img_bgr: np.ndarray, op: Opciones | None = None) -> Resultado:
 
     indice = indice_grasa(L, a)
     r.umbral_auto = umbral_otsu(indice[valido])
-    r.umbral = r.umbral_auto if op.umbral is None else float(op.umbral)
+    r.umbral = r.umbral_auto - op.sensibilidad if op.umbral is None else float(op.umbral)
     grasa0 = valido & (indice > r.umbral)
     r.pct_bruto = 100.0 * grasa0.sum() / max(valido.sum(), 1)
 
@@ -396,25 +436,22 @@ def procesar(img_bgr: np.ndarray, op: Opciones | None = None) -> Resultado:
                     f"Azul = fina, rojo = ancha (escala hasta {op.ancho_max_mm * 1.5:.1f} mm). "
                     f"1 px = {r.mm_por_px:.2f} mm ({'estimado' if r.escala_estimada else 'medido'})."))
 
-    # 9. filtro intramuscular: anchas, o medianamente anchas que entran desde el borde
-    borde = musculo & ~(cv2.erode(musculo.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0)
-    toca_borde = np.zeros(len(areas), bool)
-    toca_borde[np.unique(etq[borde & grasa0])] = True
-    inter = (ancho_mm > op.ancho_max_mm) | (toca_borde & (ancho_mm > 0.6 * op.ancho_max_mm))
-    inter[0] = False
-    excluida = inter[etq] & grasa0
+    # 9. filtro intramuscular: partes anchas y alargadas, o anchas que entran desde el borde
+    excluida = grasa_intermuscular(grasa0, musculo, op.ancho_max_mm / r.mm_por_px)
 
+    musculo_final = valido & ~excluida
     if op.solo_musculo_principal and excluida.any():
         separador = cv2.dilate(excluida.astype(np.uint8), np.ones((3, 3), np.uint8), iterations=2) > 0
-        musculo_final, _ = mayor_componente(valido & ~separador)
-    else:
-        musculo_final = valido & ~excluida
+        principal, area = mayor_componente(valido & ~separador)
+        # solo se separa si el músculo principal sigue siendo la mayor parte del corte
+        if area >= 0.4 * musculo_final.sum():
+            musculo_final = principal
     grasa = grasa0 & musculo_final
     excluida_vis = grasa0 & ~grasa          # todo lo descartado (intermuscular + otros músculos)
     r.px_excluida = int(excluida_vis.sum())
     r.pasos.append(("9. Filtro intramuscular", superponer(img, musculo, grasa, excluida_vis, np.zeros_like(musculo)),
-                    f"Naranja = descartado: vetas de más de {op.ancho_max_mm:g} mm o que entran desde el borde "
-                    "(grasa entre músculos)"
+                    f"Naranja = descartado: franjas de más de {op.ancho_max_mm:g} mm de ancho que son alargadas "
+                    "o entran desde el borde (grasa entre músculos)"
                     + (" y músculos secundarios." if op.solo_musculo_principal else ".")
                     + " Cian = marmoleo que se cuenta."))
 

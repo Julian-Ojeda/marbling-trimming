@@ -46,6 +46,9 @@ with st.sidebar:
     largo = st.number_input("Largo del músculo medido con regla (cm, 0 = sin medir)", 0.0, 60.0, 0.0, 0.5,
                             help="Lado más largo de la zona roja. Sirve para pasar píxeles a milímetros.")
 
+    sens = st.slider("Sensibilidad", -20, 20, 0,
+                     help="Más a la derecha cuenta más grasa. Usalo si las vetas finas no se marcan en cian.")
+
     st.header("3. Filtro intramuscular")
     ancho_max = st.number_input("Ancho máximo de veta (mm)", 0.5, 30.0, 4.0, 0.5,
                                 help="Las vetas más anchas se consideran grasa entre músculos y se descartan.")
@@ -79,7 +82,7 @@ else:
 op = mm.Opciones(corte=corte, letra=None if letra == "Sin dato" else letra,
                  largo_cm=largo or None, ancho_max_mm=ancho_max, solo_musculo_principal=principal,
                  balance_blancos=bb, suavizar=suav, excluir_brillos=brillos,
-                 umbral=None if auto else float(manual),
+                 umbral=None if auto else float(manual), sensibilidad=float(sens),
                  recorte=(rx[0] / 100, rx[1] / 100, ry[0] / 100, ry[1] / 100))
 r = mm.procesar(img, op)
 
