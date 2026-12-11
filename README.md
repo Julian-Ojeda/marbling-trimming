@@ -80,6 +80,10 @@ subir `ancho_max_mm` a 6 bajaba el error, pero dejaba de excluir la grasa entre 
 agregó `inter_densidad_max`: una franja ancha rodeada de magro se excluye, y una zona ancha
 rodeada de más grasa (marmoleo denso) se cuenta.
 
+Las fotos reales encuentran problemas que las sintéticas no muestran. El optimizador bajó
+`carne_ab` a 0,7 sin ganar precisión, y con ese valor una tabla de madera (a\*/b\* ≈ 0,71) pasaba
+por carne. Se volvió a 0,8.
+
 ## Calibración (pendiente)
 
 - **Marmoleo:** los límites están en `BMS_LIMITES` dentro de `marmoleo.py`. Hay que fotografiar

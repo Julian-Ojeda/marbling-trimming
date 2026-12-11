@@ -1,7 +1,7 @@
 {
   "marmoleo": {
     "carne_a_min": 12.0,
-    "carne_ab": 0.7,
+    "carne_ab": 0.8,
     "cierre_frac": 0.02,
     "erosion_borde_px": 5,
     "indice_k": 2.0,
