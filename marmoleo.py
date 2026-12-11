@@ -51,6 +51,7 @@ PARAMETROS_DEFECTO = {
     "ancho_max_mm": 4.0,          # franjas más anchas = candidatas a grasa intermuscular
     "inter_largo_factor": 5.0,    # largo >= factor · ancho -> franja alargada (intermuscular)
     "inter_borde_factor": 0.6,    # fracción del ancho máximo para lo que entra desde el borde
+    "inter_densidad_max": 0.35,   # si alrededor de la franja hay más grasa que esto, es marmoleo denso
 }
 P = dict(PARAMETROS_DEFECTO)
 
@@ -309,8 +310,11 @@ def grasa_intermuscular(grasa: np.ndarray, musculo: np.ndarray, ancho_max_px: fl
     - Una parte ancha es grasa intermuscular si es alargada (largo >= 5 anchos) o si
       toca el borde del músculo. Si es ancha pero compacta, es un grumo de marmoleo
       grueso y se cuenta.
-    - Para lo que entra desde el borde alcanza con 0,6 del ancho máximo."""
+    - Para lo que entra desde el borde alcanza con una fracción del ancho máximo.
+    - Una franja entre músculos está rodeada de magro. Si alrededor hay mucha grasa
+      (marmoleo muy denso, tipo A4/A5), la zona ancha es marmoleo y se cuenta."""
     g = grasa.astype(np.uint8)
+    h, w = grasa.shape
     borde = musculo & ~(cv2.erode(musculo.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0)
     excluir = np.zeros(grasa.shape, bool)
     for diametro, solo_borde in ((ancho_max_px, False), (P["inter_borde_factor"] * ancho_max_px, True)):
@@ -323,6 +327,15 @@ def grasa_intermuscular(grasa: np.ndarray, musculo: np.ndarray, ancho_max_px: fl
         largo = np.maximum(stats[:, cv2.CC_STAT_WIDTH], stats[:, cv2.CC_STAT_HEIGHT])
         es_inter = toca if solo_borde else (toca | (largo >= P["inter_largo_factor"] * diametro))
         es_inter[0] = False
+        # densidad de grasa en un anillo alrededor de cada candidata (recortando a su caja)
+        r = int(round(diametro))
+        for i in np.nonzero(es_inter)[0]:
+            x, y, cw, ch = stats[i, :4]
+            ya, yb, xa, xb = max(0, y - r), min(h, y + ch + r), max(0, x - r), min(w, x + cw + r)
+            comp = etq[ya:yb, xa:xb] == i
+            anillo = (cv2.dilate(comp.astype(np.uint8), disco(2 * r + 1)) > 0) & ~comp & musculo[ya:yb, xa:xb]
+            if anillo.any() and grasa[ya:yb, xa:xb][anillo].mean() > P["inter_densidad_max"]:
+                es_inter[i] = False
         excluir |= es_inter[etq]
     # recuperar el borde difuso de las franjas descartadas
     excluir = (cv2.dilate(excluir.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0) & grasa

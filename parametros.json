@@ -1,8 +1,8 @@
 {
   "marmoleo": {
     "carne_a_min": 12.0,
-    "carne_ab": 0.8,
-    "cierre_frac": 0.01,
+    "carne_ab": 0.7,
+    "cierre_frac": 0.02,
     "erosion_borde_px": 5,
     "indice_k": 2.0,
     "otsu_sep_min": 30.0,
@@ -10,17 +10,18 @@
     "offset_sin_separacion": 36.0,
     "offset_minimo": 21.0,
     "brillo_saturacion": 250,
-    "brillo_croma": 12.0,
+    "brillo_croma": 8.0,
     "ancho_max_mm": 4.0,
     "inter_largo_factor": 5.0,
-    "inter_borde_factor": 0.6
+    "inter_borde_factor": 0.6,
+    "inter_densidad_max": 0.35
   },
   "trimming": {
-    "fondo_marco": 0.04,
+    "fondo_marco": 0.07,
     "carne_en_marco_max": 0.3,
     "fondo_dE_min": 12.0,
     "fondo_margen": 4.0,
-    "fondo_sombra_croma": 8.0,
+    "fondo_sombra_croma": 6.0,
     "min_componente": 0.002,
     "sombra_L": 18.0,
     "indice_k": 2.0,

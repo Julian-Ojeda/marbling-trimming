@@ -69,6 +69,17 @@ python optimizacion/evaluar.py --params candidato.json --conjunto validacion --d
 Los casos sintéticos sirven para comparar configuraciones y encontrar errores, no reemplazan
 fotos reales. Cuando haya fotos con datos de laboratorio, se agregan como otro conjunto.
 
+Resultado de la primera optimización (error medio en puntos de %, antes → después):
+
+| | Marmoleo entren. | Marmoleo valid. | Trimming entren. | Trimming valid. |
+|---|---|---|---|---|
+| Error medio | 4,93 → 1,25 | 1,85 → 1,14 | 11,51 → 7,95 | 6,35 → 4,80 |
+
+Antes de aceptar un cambio también hay que mirar casos que el puntaje no cubre. Por ejemplo,
+subir `ancho_max_mm` a 6 bajaba el error, pero dejaba de excluir la grasa entre músculos. Para eso se
+agregó `inter_densidad_max`: una franja ancha rodeada de magro se excluye, y una zona ancha
+rodeada de más grasa (marmoleo denso) se cuenta.
+
 ## Calibración (pendiente)
 
 - **Marmoleo:** los límites están en `BMS_LIMITES` dentro de `marmoleo.py`. Hay que fotografiar
