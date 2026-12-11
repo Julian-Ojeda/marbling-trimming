@@ -50,7 +50,7 @@ with st.sidebar:
                      help="Más a la derecha cuenta más grasa. Usalo si las vetas finas no se marcan en cian.")
 
     st.header("3. Filtro intramuscular")
-    ancho_max = st.number_input("Ancho máximo de veta (mm)", 0.5, 30.0, 4.0, 0.5,
+    ancho_max = st.number_input("Ancho máximo de veta (mm)", 0.5, 30.0, float(mm.P["ancho_max_mm"]), 0.5,
                                 help="Las vetas más anchas se consideran grasa entre músculos y se descartan.")
     principal = st.checkbox("Solo el músculo principal", True)
 

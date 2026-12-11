@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -31,6 +32,43 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image, ImageOps
+
+# --------------------------------------------------------------------------- parámetros ajustables
+# Valores del algoritmo que se pueden optimizar sin tocar el código. Los valores de acá son
+# los de fábrica; parametros.json (sección "marmoleo") los pisa si existe.
+PARAMETROS_DEFECTO = {
+    "carne_a_min": 12.0,          # a* mínimo para considerar un píxel como carne
+    "carne_ab": 0.8,              # la carne debe cumplir a* > carne_ab · b* (descarta madera)
+    "cierre_frac": 0.01,          # radio del cierre que tapa canales de grasa al borde (fracción de la foto)
+    "erosion_borde_px": 5,        # cuánto se recorta el borde del músculo (px)
+    "indice_k": 2.0,              # índice de grasa = L* − k·a*
+    "otsu_sep_min": 30.0,         # separación mínima entre grupos para confiar en Otsu
+    "carne_percentil": 20.0,      # percentil que se toma como referencia de "carne"
+    "offset_sin_separacion": 36.0,  # umbral = referencia + esto cuando Otsu no separa
+    "offset_minimo": 21.0,        # el umbral nunca queda más cerca de la carne que esto
+    "brillo_saturacion": 250,     # un canal >= esto = posible brillo
+    "brillo_croma": 12.0,         # ...y croma menor a esto
+    "ancho_max_mm": 4.0,          # franjas más anchas = candidatas a grasa intermuscular
+    "inter_largo_factor": 5.0,    # largo >= factor · ancho -> franja alargada (intermuscular)
+    "inter_borde_factor": 0.6,    # fracción del ancho máximo para lo que entra desde el borde
+}
+P = dict(PARAMETROS_DEFECTO)
+
+
+def configurar(valores: dict):
+    """Cambia parámetros (solo claves conocidas)."""
+    P.update({k: type(PARAMETROS_DEFECTO[k])(v) for k, v in valores.items() if k in PARAMETROS_DEFECTO})
+
+
+def _cargar_parametros(seccion: str, destino_configurar):
+    ruta = Path(__file__).with_name("parametros.json")
+    try:
+        destino_configurar(json.loads(ruta.read_text(encoding="utf-8")).get(seccion, {}))
+    except (OSError, ValueError):
+        pass
+
+
+_cargar_parametros("marmoleo", configurar)
 
 # --------------------------------------------------------------------------- escalas
 
@@ -69,7 +107,7 @@ EXTENSIONES = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
 class Opciones:
     corte: str = "bife_chorizo"
     largo_cm: float | None = None        # largo real de la zona de carne (lado mayor), medido con regla
-    ancho_max_mm: float = 4.0            # vetas más anchas que esto = grasa intermuscular
+    ancho_max_mm: float | None = None    # None = el de parametros.json (franjas más anchas = intermuscular)
     solo_musculo_principal: bool = True  # descarta músculos secundarios separados por grasa
     letra: str | None = None             # 'A', 'B' o 'C' si se conoce el rendimiento de la canal
     lado_max: int = 1000                 # resolución de trabajo (lado mayor, en px)
@@ -177,16 +215,16 @@ def segmentar_musculo(L, a, b, zona):
        al borde, si no las vetas que llegan a la grasa de cobertura quedarían afuera;
     3) componente más grande; 4) rellenar agujeros para que las vetas queden dentro;
     5) erosionar el borde, donde la carne se mezcla con la grasa de cobertura."""
-    carne = (a > 12) & (a > 0.8 * b) & (L > 10) & zona
-    k = 2 * round(0.01 * max(L.shape)) + 1
+    carne = (a > P["carne_a_min"]) & (a > P["carne_ab"] * b) & (L > 10) & zona
+    k = 2 * round(P["cierre_frac"] * max(L.shape)) + 1
     cierre = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
     carne_c = cv2.morphologyEx(carne.astype(np.uint8), cv2.MORPH_CLOSE, cierre) > 0
     comp, area = mayor_componente(carne_c & zona)
     if area < 0.03 * zona.sum():
         return carne, None
     musculo = rellenar_agujeros(comp)
-    k5 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
-    musculo = cv2.erode(musculo.astype(np.uint8), k5) > 0
+    e = max(1, int(P["erosion_borde_px"]))
+    musculo = cv2.erode(musculo.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (e, e))) > 0
     return carne, musculo
 
 
@@ -203,17 +241,17 @@ def largo_px(mask: np.ndarray) -> float:
 def detectar_brillos(img: np.ndarray, a, b) -> np.ndarray:
     """Reflejos: píxeles saturados (algún canal >= 250) y casi sin color.
     Se excluyen porque se verían blancos como la grasa."""
-    saturado = img.max(axis=2) >= 250
-    sin_color = np.hypot(a, b) < 12
+    saturado = img.max(axis=2) >= P["brillo_saturacion"]
+    sin_color = np.hypot(a, b) < P["brillo_croma"]
     br = (saturado & sin_color).astype(np.uint8)
     return cv2.dilate(br, np.ones((3, 3), np.uint8)) > 0
 
 
 # --------------------------------------------------------------------------- 7. umbral
 
-def indice_grasa(L, a):
+def indice_grasa(L, a, k: float | None = None):
     """Cuanto más alto, más blanco y menos rojo: la grasa da valores altos."""
-    return L - 2.0 * a
+    return L - (P["indice_k"] if k is None else k) * a
 
 
 def umbral_otsu(valores: np.ndarray) -> float:
@@ -233,10 +271,10 @@ def umbral_otsu(valores: np.ndarray) -> float:
     varianza = w0 * w1 * (m0 - m1) ** 2
     i = int(np.argmax(varianza[:-1]))
     t = float(bordes[i + 1])
-    carne = float(np.percentile(v, 20))
-    if m1[i] - m0[i] < 30:
-        t = carne + 36
-    return max(t, carne + 21)
+    carne = float(np.percentile(v, P["carne_percentil"]))
+    if m1[i] - m0[i] < P["otsu_sep_min"]:
+        t = carne + P["offset_sin_separacion"]
+    return max(t, carne + P["offset_minimo"])
 
 
 # --------------------------------------------------------------------------- 8. ancho de vetas
@@ -275,7 +313,7 @@ def grasa_intermuscular(grasa: np.ndarray, musculo: np.ndarray, ancho_max_px: fl
     g = grasa.astype(np.uint8)
     borde = musculo & ~(cv2.erode(musculo.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0)
     excluir = np.zeros(grasa.shape, bool)
-    for diametro, solo_borde in ((ancho_max_px, False), (0.6 * ancho_max_px, True)):
+    for diametro, solo_borde in ((ancho_max_px, False), (P["inter_borde_factor"] * ancho_max_px, True)):
         ancha = cv2.morphologyEx(g, cv2.MORPH_OPEN, disco(diametro))
         n, etq, stats, _ = cv2.connectedComponentsWithStats(ancha, connectivity=8)
         if n <= 1:
@@ -283,7 +321,7 @@ def grasa_intermuscular(grasa: np.ndarray, musculo: np.ndarray, ancho_max_px: fl
         toca = np.zeros(n, bool)
         toca[np.unique(etq[borde & (ancha > 0)])] = True
         largo = np.maximum(stats[:, cv2.CC_STAT_WIDTH], stats[:, cv2.CC_STAT_HEIGHT])
-        es_inter = toca if solo_borde else (toca | (largo >= 5 * diametro))
+        es_inter = toca if solo_borde else (toca | (largo >= P["inter_largo_factor"] * diametro))
         es_inter[0] = False
         excluir |= es_inter[etq]
     # recuperar el borde difuso de las franjas descartadas
@@ -432,12 +470,13 @@ def procesar(img_bgr: np.ndarray, op: Opciones | None = None) -> Resultado:
     # 8. ancho de cada veta
     etq, areas, ancho_px = vetas(grasa0)
     ancho_mm = ancho_px * r.mm_por_px
-    r.pasos.append(("8. Ancho de cada veta", mapa_anchos(etq, ancho_mm, grasa0, op.ancho_max_mm * 1.5),
-                    f"Azul = fina, rojo = ancha (escala hasta {op.ancho_max_mm * 1.5:.1f} mm). "
+    ancho_max = op.ancho_max_mm if op.ancho_max_mm and op.ancho_max_mm > 0 else P["ancho_max_mm"]
+    r.pasos.append(("8. Ancho de cada veta", mapa_anchos(etq, ancho_mm, grasa0, ancho_max * 1.5),
+                    f"Azul = fina, rojo = ancha (escala hasta {ancho_max * 1.5:.1f} mm). "
                     f"1 px = {r.mm_por_px:.2f} mm ({'estimado' if r.escala_estimada else 'medido'})."))
 
     # 9. filtro intramuscular: partes anchas y alargadas, o anchas que entran desde el borde
-    excluida = grasa_intermuscular(grasa0, musculo, op.ancho_max_mm / r.mm_por_px)
+    excluida = grasa_intermuscular(grasa0, musculo, ancho_max / r.mm_por_px)
 
     musculo_final = valido & ~excluida
     if op.solo_musculo_principal and excluida.any():
@@ -450,7 +489,7 @@ def procesar(img_bgr: np.ndarray, op: Opciones | None = None) -> Resultado:
     excluida_vis = grasa0 & ~grasa          # todo lo descartado (intermuscular + otros músculos)
     r.px_excluida = int(excluida_vis.sum())
     r.pasos.append(("9. Filtro intramuscular", superponer(img, musculo, grasa, excluida_vis, np.zeros_like(musculo)),
-                    f"Naranja = descartado: franjas de más de {op.ancho_max_mm:g} mm de ancho que son alargadas "
+                    f"Naranja = descartado: franjas de más de {ancho_max:g} mm de ancho que son alargadas "
                     "o entran desde el borde (grasa entre músculos)"
                     + (" y músculos secundarios." if op.solo_musculo_principal else ".")
                     + " Cian = marmoleo que se cuenta."))

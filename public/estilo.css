@@ -1,0 +1,89 @@
+/* VOICE herramienta de trabajo para frigorífico: precisa y sobria
+   IDEA el sello de clasificación que se estampa en tinta violeta sobre la media res
+   PICTURE la foto del bife con cada veta marcada, y el sello con la categoría al lado
+   COLOUR blanco, rojo carne en la banda, violeta tinta de sello, cian para la grasa
+   TYPE Archivo condensada 800 para títulos y sello, Archivo para texto
+   LAYOUT foto 60 % a la izquierda, sello y controles a la derecha; en celular: título, foto, sello, controles */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#130b0c);--ink:light-dark(#1b1012,#f4ecea);--mute:light-dark(#6b5a5c,#b9a6a8);--line:light-dark(#e6dcda,#3a2628);--panel:light-dark(#faf6f5,#1d1214);--red:light-dark(#8e1626,#6d0f1c);--sello:light-dark(#5a2d82,#c9a6f0);--cy:light-dark(#0088b0,#29c8f0)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,44px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--red);color:#fff;padding-block:clamp(18px,2.6vw,30px)}
+h1,h2,.sello b{font-stretch:75%;font-weight:800;letter-spacing:-.02em;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,46px);margin:0}
+header p{margin:.35em 0 0;max-width:64ch;color:#f6dfe2}
+h2{font-size:clamp(24px,3vw,32px);margin:0 0 .6em}
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.stage{position:relative;background:#1a1112;border-radius:10px;min-height:280px;display:grid;place-items:center;overflow:hidden}
+.stage img{display:block;width:100%;height:auto}
+.stage .msg{position:absolute;inset:auto 12px 12px 12px;background:rgba(0,0,0,.72);color:#fff;padding:10px 14px;border-radius:8px;font-size:15px}
+.stage.cargando img{opacity:.45;transition:opacity .2s}
+.note{font-size:13px;color:var(--mute);margin:.5em 0 0}
+.leyenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:8px}
+.leyenda i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.side{display:grid;gap:18px}
+.sello{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.sello .ov{width:clamp(130px,16vw,170px);aspect-ratio:1.25;border:5px solid var(--sello);border-radius:50%;display:grid;place-items:center;color:var(--sello);transform:rotate(-6deg);outline:2px solid var(--sello);outline-offset:5px}
+.sello b{font-size:clamp(56px,7vw,78px);white-space:nowrap}
+.sello p{margin:0}
+.sello .bms{font-size:20px;font-weight:700}
+.sello .sub{color:var(--mute);font-size:15px}
+.escala{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
+.escala span{height:30px;border-radius:3px;display:grid;place-items:center;font-size:13px;font-variant-numeric:tabular-nums;color:#fff}
+.escala span.on{outline:3px solid var(--ink);outline-offset:1px;font-weight:800}
+.grupos{display:grid;grid-template-columns:1fr 1fr 2fr 3fr 5fr;gap:3px;margin-top:4px;font-size:13px;color:var(--mute);text-align:center}
+.grupos span{border-top:2px solid var(--line);padding-top:2px}
+.panel{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:16px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:600 15px/1 Archivo,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;position:relative}
+button:hover,.btn:hover{border-color:var(--ink)}
+.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+:focus-visible,.btn:focus-within{outline:3px solid var(--cy);outline-offset:2px}
+.campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+label.f{display:grid;gap:4px;font-size:14px;font-weight:600}
+select,input[type=number],input[type=text]{font:16px Archivo,system-ui,sans-serif;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+label.c{display:flex;gap:8px;align-items:center;font-size:15px;min-height:36px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
+input[type=range]{width:100%;accent-color:var(--cy);height:36px}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:0}
+dt{font-size:13px;color:var(--mute)}
+dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.pasos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:18px}
+.pasos figure{margin:0}
+.pasos img{width:100%;border-radius:6px;display:block;background:#111}
+.pasos figcaption b{display:block;margin-top:6px}
+.pasos figcaption span{font-size:14px;color:var(--mute)}
+.alt{background:var(--panel)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+footer.band{background:var(--red);color:#f6dfe2;font-size:14px;padding-block:18px}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.campos,dl{grid-template-columns:minmax(0,1fr)}.sello{grid-template-columns:minmax(0,1fr);justify-items:start}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+nav.sec{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+nav.sec a{color:#fff;text-decoration:none;font-weight:600;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.5);min-height:40px;display:inline-flex;align-items:center}
+nav.sec a:hover{border-color:#fff}
+nav.sec a[aria-current=page]{background:#fff;color:#8e1626;border-color:#fff}
+.etiqueta{border:3px solid var(--ink);border-radius:6px;padding:14px 18px;background:var(--bg);display:grid;gap:2px}
+.etiqueta .cl{font-stretch:75%;font-weight:800;font-size:clamp(56px,7vw,80px);line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.etiqueta .prop{font-size:20px;font-weight:700;margin:0}
+.etiqueta .sub{color:var(--mute);font-size:15px;margin:0}
+.barra{display:flex;height:36px;border-radius:6px;overflow:hidden;font-size:14px;font-weight:700}
+.barra span{display:flex;align-items:center;padding:0 10px;white-space:nowrap;overflow:hidden}
+.barra .m{background:#8e1626;color:#fff}
+.barra .g{background:#f2e6d2;color:#3a2a10;justify-content:flex-end}
+.specs{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}
+.specs span{height:30px;border-radius:3px;display:grid;place-items:center;font-size:13px;border:1px solid var(--line);color:var(--mute);font-variant-numeric:tabular-nums}
+.specs span.si{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.specs span.on{outline:3px solid var(--cy);outline-offset:1px;font-weight:800}
+.kg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kg div{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;color:var(--mute)}
+.kg b{display:block;font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
