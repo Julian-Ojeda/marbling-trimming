@@ -86,6 +86,9 @@ por carne. Se volvió a 0,8.
 
 ## Calibración (pendiente)
 
+Las fotos reales con valor conocido van en `fotos_reales/` (el nombre y el formato están en
+`fotos_reales/LEEME.md`). Git las ignora. `python optimizacion/fotos_reales.py` mide el error.
+
 - **Marmoleo:** los límites están en `BMS_LIMITES` dentro de `marmoleo.py`. Hay que fotografiar
   entre 50 y 100 bifes con la misma luz, anotar el BMS que les asigna un evaluador y ajustar los
   límites. Según la bibliografía, sumar la gruesura de las vetas (ancho medio, veta mayor) al %

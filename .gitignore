@@ -7,3 +7,7 @@ venv/
 resultados.csv
 fotos/
 optimizacion/_cache/
+
+# Fotos reales de la empresa: quedan solo en esta compu
+fotos_reales/*/*
+!fotos_reales/*/.gitkeep
