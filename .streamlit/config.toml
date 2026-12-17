@@ -3,3 +3,11 @@ headless = true
 
 [browser]
 gatherUsageStats = false
+
+# Colores de CodeWave
+[theme]
+base = "light"
+primaryColor = "#009cce"
+backgroundColor = "#f3f7f9"
+secondaryBackgroundColor = "#e9f7fa"
+textColor = "#061421"

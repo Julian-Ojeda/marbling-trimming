@@ -9,7 +9,9 @@ import streamlit as st
 
 import marmoleo as mm
 
-st.set_page_config(page_title="Medidor de marmoleo", layout="wide")
+ICONO = Path(__file__).with_name("public") / "marca" / "codewave-mark.png"
+st.set_page_config(page_title="Medidor de marmoleo · CodeWave",
+                   page_icon=str(ICONO) if ICONO.exists() else None, layout="wide")
 
 
 def imagen(img, **kw):
@@ -105,7 +107,7 @@ with izq:
 
 with der:
     st.markdown(
-        f"<div style='font-size:96px;font-weight:800;line-height:1;color:#5a2d82'>{r.categoria}</div>",
+        f"<div style='font-size:96px;font-weight:800;line-height:1;color:#0b4266'>{r.categoria}</div>",
         unsafe_allow_html=True)
     st.markdown(f"### BMS {r.bms} · calidad {r.calidad}")
     if not r.letra:
@@ -125,7 +127,7 @@ with der:
                    f"({'estimada' if r.escala_estimada else 'medida'}) · umbral {coma(r.umbral, 0)}")
         fig, ax = plt.subplots(figsize=(6, 2.4))
         ax.hist(r.indice, bins=150, color="#8e1626")
-        ax.axvline(r.umbral, color="#0090c0", lw=2, label=f"umbral = {r.umbral:.0f}")
+        ax.axvline(r.umbral, color="#009cce", lw=2, label=f"umbral = {r.umbral:.0f}")
         ax.set_xlabel("Índice L* − 2·a*  (izq.: carne · der.: grasa)")
         ax.set_yscale("log")
         ax.legend()

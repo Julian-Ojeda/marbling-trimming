@@ -3,18 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Medidor de marmoleo</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,400..800&display=swap" rel="stylesheet">
+<title>Medidor de marmoleo · CodeWave</title>
+<meta name="theme-color" content="#061421">
+<link rel="icon" type="image/svg+xml" href="marca/codewave-mark.svg">
+<link rel="icon" type="image/png" sizes="256x256" href="marca/codewave-mark.png">
+<link rel="apple-touch-icon" href="marca/codewave-touch-icon.png">
+<link rel="preload" href="marca/fuentes/Manrope-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<header class="band"><div class="wrap">
-  <h1>Medidor de marmoleo</h1>
-  <p>Foto de un bife de chorizo u ojo de bife: el sistema aísla el músculo, descarta la grasa entre músculos, mide cada veta y estima la categoría.</p>
-  <nav class="sec" aria-label="Herramientas"><a href="index.html" aria-current="page">Marmoleo</a><a href="trimming.html">Trimming</a></nav>
-</div></header>
+<header class="top">
+  <div class="wrap topnav">
+    <a class="marca" href="index.html"><img src="marca/codewave-logo-light.png" alt="CodeWave" width="129" height="28"><span>Visión por computadora</span></a>
+    <nav class="sec" aria-label="Herramientas"><a href="index.html" aria-current="page">Marmoleo</a><a href="trimming.html">Trimming</a></nav>
+  </div>
+  <div class="wrap hero">
+    <p class="kicker">Calidad de carne · Bife</p>
+    <h1>Medidor de marmoleo</h1>
+    <p>Foto de un bife de chorizo u ojo de bife: el sistema aísla el músculo, descarta la grasa entre músculos, mide cada veta y estima la categoría.</p>
+  </div>
+</header>
 
 <main class="band"><div class="wrap main">
   <section aria-label="Foto analizada">
@@ -87,6 +95,7 @@
 
 <section class="band alt" aria-label="Muestras">
   <div class="wrap">
+    <p class="kicker">Registro</p>
     <h2>Muestras guardadas</h2>
     <div class="btns">
       <input type="text" id="nombre" placeholder="Nombre de la muestra" style="flex:1 1 220px">
@@ -104,12 +113,16 @@
 
 <section class="band" aria-label="Paso a paso">
   <div class="wrap">
+    <p class="kicker">Cómo funciona</p>
     <h2>Paso a paso del procesamiento</h2>
     <div class="pasos" id="pasos"></div>
   </div>
 </section>
 
-<footer class="band"><div class="wrap">Las fotos se procesan en el servidor y no se guardan. Estimación orientativa: la calidad japonesa completa también considera color de la carne, firmeza y color de la grasa.</div></footer>
+<footer class="band"><div class="wrap">
+  <p style="margin:0">Las fotos se procesan en el servidor y no se guardan. Estimación orientativa: la calidad japonesa completa también considera color de la carne, firmeza y color de la grasa.</p>
+  <p class="firma"><img src="marca/codewave-mark.svg" alt="" width="26" height="26">CodeWave <span>· EBT de la UNAHUR</span></p>
+</div></footer>
 
 <script>
 {

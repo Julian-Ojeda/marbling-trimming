@@ -1,5 +1,7 @@
 # Marmoleo y trimming
 
+Desarrollado por **CodeWave**, EBT de la UNAHUR.
+
 Dos herramientas de análisis de imagen para carne vacuna:
 
 - **Marmoleo:** estima la categoría de marmoleo (estilo japonés: BMS 1–12 → calidad 1–5, por
